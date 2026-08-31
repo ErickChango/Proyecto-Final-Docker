@@ -1,192 +1,74 @@
-<div class="app-container">
-  <!-- Header -->
-  <header class="header">
-    <div class="header-content">
-      <h1>🎮 Game Library Manager</h1>
-      <p class="subtitle">Gestiona tu colección de videojuegos</p>
-    </div>
-  </header>
-
-  <!-- Stats Cards -->
-  <div class="stats-grid">
-    <div class="stat-card">
-      <div class="stat-icon">📚</div>
-      <div class="stat-value">{{ games.length }}</div>
-      <div class="stat-label">Total de Juegos</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-icon">✅</div>
-      <div class="stat-value">{{ playedCount }}</div>
-      <div class="stat-label">Jugados</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-icon">⏳</div>
-      <div class="stat-value">{{ notPlayedCount }}</div>
-      <div class="stat-label">Pendientes</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-icon">⭐</div>
-      <div class="stat-value">{{ averageRating }}/10</div>
-      <div class="stat-label">Calificación Promedio</div>
-    </div>
-  </div>
-
-  <!-- Error Message -->
-  <div *ngIf="error" class="error-message">
-    ⚠️ {{ error }}
-  </div>
-
-  <!-- Loading Spinner -->
-  <div *ngIf="loading" class="loading">
-    <div class="spinner"></div>
-    <p>Cargando...</p>
-  </div>
-
-  <!-- Main Content -->
-  <div class="content-grid">
-    <!-- Left Panel: Add/Edit Form -->
-    <div class="panel form-panel">
-      <h2>{{ isEditing ? '✏️ Editar Juego' : '➕ Agregar Nuevo Juego' }}</h2>
-      
-      <form (ngSubmit)="isEditing ? updateGame() : createGame()">
-        <div class="form-group">
-          <label>Título del Juego</label>
-          <input 
-            type="text" 
-            [(ngModel)]="isEditing ? selectedGame!.titulo : newGame.titulo"
-            name="titulo"
-            placeholder="Ej: The Legend of Zelda"
-            required>
-        </div>
-
-        <div class="form-group">
-          <label>Género</label>
-          <select 
-            [(ngModel)]="isEditing ? selectedGame!.tipo : newGame.tipo"
-            name="tipo">
-            <option *ngFor="let type of gameTypes" [value]="type">
-              {{ getGameIcon(type) }} {{ type }}
-            </option>
-          </select>
-        </div>
-
-        <div class="form-row">
-          <div class="form-group">
-            <label>Año</label>
-            <input 
-              type="number" 
-              [(ngModel)]="isEditing ? selectedGame!.anio : newGame.anio"
-              name="anio"
-              min="1970"
-              max="2026">
-          </div>
-
-          <div class="form-group">
-            <label>Calificación (0-10)</label>
-            <input 
-              type="number" 
-              [(ngModel)]="isEditing ? selectedGame!.calificacion : newGame.calificacion"
-              name="calificacion"
-              min="0"
-              max="10"
-              step="0.5">
-          </div>
-        </div>
-
-        <div class="form-group checkbox-group">
-          <label>
-            <input 
-              type="checkbox" 
-              [(ngModel)]="isEditing ? selectedGame!.visto : newGame.visto"
-              name="visto">
-            <span>Ya he jugado este juego</span>
-          </label>
-        </div>
-
-        <div class="form-actions">
-          <button type="submit" class="btn btn-primary" [disabled]="loading">
-            {{ isEditing ? '💾 Guardar Cambios' : '➕ Agregar Juego' }}
-          </button>
-          <button 
-            *ngIf="isEditing" 
-            type="button" 
-            class="btn btn-secondary" 
-            (click)="cancelEdit()"
-            [disabled]="loading">
-            ❌ Cancelar
-          </button>
-        </div>
-      </form>
-    </div>
-
-    <!-- Right Panel: Games List -->
-    <div class="panel list-panel">
-      <div class="list-header">
-        <h2>🎯 Biblioteca de Juegos</h2>
-        
-        <!-- Filters -->
-        <div class="filters">
-          <select [(ngModel)]="filterType" (change)="onFilterChange()" class="filter-select">
-            <option value="all">Todos los géneros</option>
-            <option *ngFor="let type of gameTypes" [value]="type">{{ type }}</option>
-          </select>
-
-          <select [(ngModel)]="filterPlayed" (change)="onFilterChange()" class="filter-select">
-            <option value="all">Todos los estados</option>
-            <option value="played">Jugados</option>
-            <option value="not-played">Pendientes</option>
-          </select>
-        </div>
+<div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 20px;">
+  <div style="background: white; border-radius: 20px; padding: 40px; max-width: 1000px; margin: 0 auto;">
+    <h1 style="color: #667eea; font-size: 3rem; margin-bottom: 10px; text-align: center;">🎮 Game Library Manager</h1>
+    <p style="text-align: center; color: #999; margin-bottom: 30px;">Sistema de Gestión de Medios con Microservicios</p>
+    
+    <!-- Sección de estadísticas -->
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 30px;">
+      <div style="background: #f8f9fa; padding: 20px; border-radius: 10px; text-align: center;">
+        <h3 style="color: #667eea; margin: 0;">{{ games.length }}</h3>
+        <p style="color: #666; margin: 5px 0 0 0;">Juegos Registrados</p>
       </div>
-
-      <!-- Games Grid -->
-      <div class="games-grid" *ngIf="filteredGames.length > 0">
-        <div *ngFor="let game of filteredGames" class="game-card">
-          <div class="game-header">
-            <div class="game-icon">{{ getGameIcon(game.tipo) }}</div>
-            <div class="game-status" [class.played]="game.visto">
-              {{ game.visto ? '✅' : '⏳' }}
-            </div>
-          </div>
-
-          <h3 class="game-title">{{ game.titulo }}</h3>
-          
-          <div class="game-meta">
-            <span class="game-type">{{ game.tipo }}</span>
-            <span class="game-year">{{ game.anio }}</span>
-          </div>
-
-          <div class="game-rating">
-            <span class="stars">{{ getStars(game.calificacion) }}</span>
-            <span class="rating-value">{{ game.calificacion }}/10</span>
-          </div>
-
-          <div class="game-actions">
-            <button class="btn-icon" (click)="togglePlayed(game)" title="Cambiar estado">
-              {{ game.visto ? '↩️' : '✓' }}
-            </button>
-            <button class="btn-icon" (click)="editGame(game)" title="Editar">
-              ✏️
-            </button>
-            <button class="btn-icon delete" (click)="deleteGame(game.id)" title="Eliminar">
-              🗑️
-            </button>
-          </div>
-        </div>
+      <div style="background: #f8f9fa; padding: 20px; border-radius: 10px; text-align: center;">
+        <h3 style="color: #667eea; margin: 0;">{{ recommendations.length }}</h3>
+        <p style="color: #666; margin: 5px 0 0 0;">Recomendaciones</p>
       </div>
-
-      <!-- Empty State -->
-      <div *ngIf="filteredGames.length === 0 && !loading" class="empty-state">
-        <div class="empty-icon">🎮</div>
-        <h3>No hay juegos aquí</h3>
-        <p>{{ games.length === 0 ? 'Agrega tu primer juego a la biblioteca' : 'No hay juegos que coincidan con los filtros' }}</p>
+      <div style="background: #f8f9fa; padding: 20px; border-radius: 10px; text-align: center;">
+        <h3 style="color: #667eea; margin: 0;">{{ stats?.total_games || 0 }}</h3>
+        <p style="color: #666; margin: 5px 0 0 0;">DB Python</p>
       </div>
     </div>
-  </div>
 
-  <!-- Footer -->
-  <footer class="footer">
-    <p>🐳 <strong>Dockerized Application</strong> | Angular + Spring Boot + PostgreSQL</p>
-    <p class="tech-stack">Stack: Node.js + Nginx + Java + Maven + PostgreSQL 15</p>
-  </footer>
+    <!-- Estado de servicios -->
+    <div style="background: #e8f5e9; padding: 15px; border-radius: 10px; margin-bottom: 20px;">
+      <h3 style="color: #4caf50; margin: 0 0 10px 0;">✅ Estado de Servicios</h3>
+      <p style="margin: 5px 0; color: #666;">
+        <strong>Backend Spring Boot:</strong> {{ backendStatus }}
+      </p>
+      <p style="margin: 5px 0; color: #666;">
+        <strong>Python Flask:</strong> {{ pythonStatus }}
+      </p>
+      <p style="margin: 5px 0; color: #666;">
+        <strong>Frontend Angular:</strong> Activo
+      </p>
+    </div>
+
+    <!-- Lista de juegos -->
+    <div *ngIf="games.length > 0" style="margin-bottom: 20px;">
+      <h3 style="color: #667eea; margin-bottom: 15px;">📚 Juegos en el Sistema</h3>
+      <div *ngFor="let game of games" style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 10px;">
+        <h4 style="margin: 0 0 5px 0; color: #333;">{{ game.titulo }}</h4>
+        <p style="margin: 0; color: #666; font-size: 0.9rem;">
+          Tipo: {{ game.tipo }} | Año: {{ game.anio }} | Calificación: {{ game.calificacion }}/10
+        </p>
+      </div>
+    </div>
+
+    <!-- Recomendaciones de Python -->
+    <div *ngIf="recommendations.length > 0">
+      <h3 style="color: #667eea; margin-bottom: 15px;">🎯 Recomendaciones de Python</h3>
+      <div *ngFor="let rec of recommendations" style="background: #fff3e0; padding: 15px; border-radius: 8px; margin-bottom: 10px;">
+        <h4 style="margin: 0 0 5px 0; color: #333;">{{ rec.title }}</h4>
+        <p style="margin: 0; color: #666; font-size: 0.9rem;">
+          Género: {{ rec.genre }} | Rating: {{ rec.rating }}/10 | Año: {{ rec.year }}
+        </p>
+      </div>
+    </div>
+
+    <!-- Mensaje si no hay datos -->
+    <div *ngIf="games.length === 0 && !loading" style="text-align: center; padding: 40px; color: #999;">
+      <p>No hay juegos registrados. La base de datos está limpia.</p>
+      <p style="font-size: 0.9rem;">Usa la API REST para agregar juegos: POST http://localhost:8080/api/media</p>
+    </div>
+
+    <!-- Loading -->
+    <div *ngIf="loading" style="text-align: center; padding: 40px; color: #667eea;">
+      <p>Cargando datos de los servicios...</p>
+    </div>
+
+    <!-- Error -->
+    <div *ngIf="error" style="background: #ffebee; padding: 15px; border-radius: 10px; color: #c62828;">
+      <strong>⚠️ Error:</strong> {{ error }}
+    </div>
+  </div>
 </div>

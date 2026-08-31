@@ -104,6 +104,71 @@
       font-size: 0.95rem;
     }
     
+    .game-actions {
+      margin-top: 15px;
+      display: flex;
+      gap: 10px;
+    }
+    
+    .btn-small {
+      padding: 8px 16px;
+      font-size: 0.9rem;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    
+    .btn-danger {
+      background: #f44336;
+      color: white;
+    }
+    
+    .btn-danger:hover {
+      background: #d32f2f;
+    }
+    
+    .btn-success {
+      background: #4caf50;
+      color: white;
+    }
+    
+    .btn-success:hover {
+      background: #388e3c;
+    }
+    
+    .btn-warning {
+      background: #ff9800;
+      color: white;
+    }
+    
+    .btn-warning:hover {
+      background: #f57c00;
+    }
+    
+    .filters {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    
+    .filter-btn {
+      padding: 10px 20px;
+      border: 2px solid #667eea;
+      background: white;
+      color: #667eea;
+      border-radius: 20px;
+      cursor: pointer;
+      transition: all 0.3s;
+      font-weight: 500;
+    }
+    
+    .filter-btn:hover, .filter-btn.active {
+      background: #667eea;
+      color: white;
+    }
+    
     .rec-card {
       background: #fff3e0;
     }
@@ -224,6 +289,14 @@
     <!-- Lista de juegos -->
     <div class="section">
       <h2>📚 Biblioteca de Juegos</h2>
+      <div class="filters">
+        <button class="filter-btn active" onclick="filterGames('all')">Todos</button>
+        <button class="filter-btn" onclick="filterGames('Juego')">Juegos</button>
+        <button class="filter-btn" onclick="filterGames('Película')">Películas</button>
+        <button class="filter-btn" onclick="filterGames('Serie')">Series</button>
+        <button class="filter-btn" onclick="filterGames('visto')">Vistos</button>
+        <button class="filter-btn" onclick="filterGames('no-visto')">Pendientes</button>
+      </div>
       <div id="games-loading" class="loading">Cargando juegos...</div>
       <div id="games-list" class="game-list" style="display: none;"></div>
       <div id="games-empty" class="empty-state" style="display: none;">
@@ -242,34 +315,142 @@
   <script>
     const API_URL = 'http://localhost:8080/api/media';
     const PYTHON_URL = 'http://localhost:5000';
+    let allGames = [];
+    let currentFilter = 'all';
     
     // Cargar juegos del backend
     async function loadGames() {
       try {
         const response = await fetch(API_URL);
-        const games = await response.json();
+        allGames = await response.json();
         
-        document.getElementById('total-games').textContent = games.length;
+        document.getElementById('total-games').textContent = allGames.length;
         document.getElementById('games-loading').style.display = 'none';
         
-        if (games.length === 0) {
-          document.getElementById('games-empty').style.display = 'block';
-        } else {
-          const gamesHTML = games.map(game => `
-            <div class="game-card">
-              <h3>${game.titulo}</h3>
-              <p><strong>Tipo:</strong> ${game.tipo} | <strong>Año:</strong> ${game.anio} | <strong>Calificación:</strong> ${game.calificacion}/10</p>
-              <p><strong>Visto:</strong> ${game.visto ? 'Sí' : 'No'}</p>
-            </div>
-          `).join('');
-          
-          document.getElementById('games-list').innerHTML = gamesHTML;
-          document.getElementById('games-list').style.display = 'grid';
-        }
+        displayGames(allGames);
       } catch (error) {
         document.getElementById('games-loading').innerHTML = `
           <div class="error">❌ Error al conectar con el backend Spring Boot</div>
         `;
+        console.error('Error:', error);
+      }
+    }
+    
+    // Mostrar juegos
+    function displayGames(games) {
+      if (games.length === 0) {
+        document.getElementById('games-empty').style.display = 'block';
+        document.getElementById('games-list').style.display = 'none';
+      } else {
+        const gamesHTML = games.map(game => `
+          <div class="game-card">
+            <h3>${game.titulo}</h3>
+            <p><strong>Tipo:</strong> ${game.tipo} | <strong>Año:</strong> ${game.anio} | <strong>Calificación:</strong> ${game.calificacion}/10</p>
+            <p><strong>Estado:</strong> ${game.visto ? '✅ Visto' : '⏳ Pendiente'}</p>
+            <div class="game-actions">
+              ${!game.visto ? `<button class="btn-small btn-success" onclick="markAsViewed(${game.id})">✓ Marcar como Visto</button>` : ''}
+              <button class="btn-small btn-warning" onclick="getRecommendations(${game.id}, '${game.titulo}')">🎯 Recomendar Similar</button>
+              <button class="btn-small btn-danger" onclick="deleteGame(${game.id})">🗑️ Eliminar</button>
+            </div>
+          </div>
+        `).join('');
+        
+        document.getElementById('games-list').innerHTML = gamesHTML;
+        document.getElementById('games-list').style.display = 'grid';
+        document.getElementById('games-empty').style.display = 'none';
+      }
+    }
+    
+    // Filtrar juegos
+    function filterGames(filter) {
+      currentFilter = filter;
+      
+      // Actualizar botones activos
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.classList.remove('active');
+      });
+      event.target.classList.add('active');
+      
+      let filtered = allGames;
+      
+      if (filter === 'visto') {
+        filtered = allGames.filter(g => g.visto === true);
+      } else if (filter === 'no-visto') {
+        filtered = allGames.filter(g => g.visto === false);
+      } else if (filter !== 'all') {
+        filtered = allGames.filter(g => g.tipo === filter);
+      }
+      
+      displayGames(filtered);
+    }
+    
+    // Marcar como visto
+    async function markAsViewed(id) {
+      try {
+        const game = allGames.find(g => g.id === id);
+        game.visto = true;
+        
+        const response = await fetch(`${API_URL}/${id}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(game)
+        });
+        
+        if (response.ok) {
+          loadGames();
+        }
+      } catch (error) {
+        alert('Error al actualizar el juego');
+        console.error('Error:', error);
+      }
+    }
+    
+    // Eliminar juego
+    async function deleteGame(id) {
+      if (!confirm('¿Estás seguro de eliminar este juego?')) return;
+      
+      try {
+        const response = await fetch(`${API_URL}/${id}`, {
+          method: 'DELETE'
+        });
+        
+        if (response.ok) {
+          loadGames();
+        }
+      } catch (error) {
+        alert('Error al eliminar el juego');
+        console.error('Error:', error);
+      }
+    }
+    
+    // Obtener recomendaciones específicas de Python
+    async function getRecommendations(gameId, gameTitle) {
+      try {
+        const response = await fetch(`${PYTHON_URL}/recommendations/${gameId}`);
+        const data = await response.json();
+        
+        if (data.recommendations && data.recommendations.length > 0) {
+          const recsHTML = `
+            <div style="background: #e8f5e9; padding: 20px; border-radius: 10px; margin: 20px 0;">
+              <h3 style="color: #4caf50; margin-bottom: 15px;">🎯 Recomendaciones basadas en "${gameTitle}":</h3>
+              ${data.recommendations.map(rec => `
+                <div class="rec-card" style="margin-bottom: 10px;">
+                  <h3>${rec.titulo}</h3>
+                  <p><strong>Tipo:</strong> ${rec.tipo} | <strong>Calificación:</strong> ${rec.calificacion}/10 | <strong>Año:</strong> ${rec.anio}</p>
+                </div>
+              `).join('')}
+            </div>
+          `;
+          
+          document.getElementById('recommendations-list').innerHTML = recsHTML;
+          document.getElementById('recommendations-list').scrollIntoView({ behavior: 'smooth' });
+        } else {
+          alert('No hay recomendaciones disponibles para este juego');
+        }
+      } catch (error) {
+        alert('Error al obtener recomendaciones');
         console.error('Error:', error);
       }
     }
@@ -280,7 +461,6 @@
         const response = await fetch(`${PYTHON_URL}/recommendations?count=5`);
         const data = await response.json();
         
-        // La respuesta tiene formato: { recommendations: [...] }
         const recommendations = data.recommendations || [];
         
         document.getElementById('total-recommendations').textContent = recommendations.length;
@@ -340,7 +520,7 @@
         if (response.ok) {
           document.getElementById('add-game-form').reset();
           document.getElementById('error-message').style.display = 'none';
-          loadGames(); // Recargar la lista
+          loadGames();
         } else {
           throw new Error('Error al crear el juego');
         }

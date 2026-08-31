@@ -278,16 +278,26 @@
     async function loadRecommendations() {
       try {
         const response = await fetch(`${PYTHON_URL}/recommendations?count=5`);
-        const recommendations = await response.json();
+        const data = await response.json();
+        
+        // La respuesta tiene formato: { recommendations: [...] }
+        const recommendations = data.recommendations || [];
         
         document.getElementById('total-recommendations').textContent = recommendations.length;
         document.getElementById('recommendations-loading').style.display = 'none';
         
+        if (recommendations.length === 0) {
+          document.getElementById('recommendations-list').innerHTML = `
+            <div class="empty-state">No hay recomendaciones disponibles</div>
+          `;
+          document.getElementById('recommendations-list').style.display = 'block';
+          return;
+        }
+        
         const recsHTML = recommendations.map(rec => `
           <div class="rec-card">
-            <h3>${rec.title}</h3>
-            <p><strong>Género:</strong> ${rec.genre} | <strong>Rating:</strong> ${rec.rating}/10 | <strong>Año:</strong> ${rec.year}</p>
-            <p><strong>Plataforma:</strong> ${rec.platform}</p>
+            <h3>${rec.titulo}</h3>
+            <p><strong>Tipo:</strong> ${rec.tipo} | <strong>Calificación:</strong> ${rec.calificacion}/10 | <strong>Año:</strong> ${rec.anio}</p>
           </div>
         `).join('');
         
@@ -297,10 +307,10 @@
         // Cargar stats de Python
         const statsResponse = await fetch(`${PYTHON_URL}/stats`);
         const stats = await statsResponse.json();
-        document.getElementById('db-games').textContent = stats.total_games;
+        document.getElementById('db-games').textContent = stats.total_games || 0;
       } catch (error) {
         document.getElementById('recommendations-loading').innerHTML = `
-          <div class="error">❌ Error al conectar con el servicio Python</div>
+          <div class="error">❌ Error al conectar con el servicio Python: ${error.message}</div>
         `;
         console.error('Error:', error);
       }

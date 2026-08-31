@@ -26,7 +26,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    image: ${DOCKER_USERNAME}/media-backend:latest
+    image: nterick333/media-backend:latest
     container_name: media-backend
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-db:5432/mediadb
@@ -46,7 +46,7 @@ services:
     build:
       context: ./python-service
       dockerfile: Dockerfile
-    image: ${DOCKER_USERNAME}/media-python:latest
+    image: nterick333/media-python:latest
     container_name: media-python-service
     ports:
       - "5000:5000"
@@ -65,7 +65,7 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    image: ${DOCKER_USERNAME}/media-frontend:latest
+    image: nterick333/media-frontend:latest
     container_name: media-frontend
     ports:
       - "4200:80"

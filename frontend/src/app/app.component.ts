@@ -6,7 +6,7 @@ import { Game } from './models/game.model';
 @Component({
   selector: 'app-root',
   templateUrl: './app.component.html',
-  styleUrls: ['./app.component.css']
+  styleUrls: []
 })
 export class AppComponent implements OnInit {
   title = 'Game Library Manager';

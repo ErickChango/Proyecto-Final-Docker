@@ -1,12 +1,8 @@
 import { NgModule } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 import { HttpClientModule } from '@angular/common/http';
-import { FormsModule } from '@angular/forms';
-import { CommonModule } from '@angular/common';
 
 import { AppComponent } from './app.component';
-import { GameService } from './services/game.service';
-import { RecommendationService } from './services/recommendation.service';
 
 @NgModule({
   declarations: [
@@ -14,11 +10,9 @@ import { RecommendationService } from './services/recommendation.service';
   ],
   imports: [
     BrowserModule,
-    CommonModule,
-    HttpClientModule,
-    FormsModule
+    HttpClientModule
   ],
-  providers: [GameService, RecommendationService],
+  providers: [],
   bootstrap: [AppComponent]
 })
 export class AppModule { }

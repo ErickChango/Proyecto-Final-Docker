@@ -169,6 +169,89 @@
       color: white;
     }
     
+    .search-sort-container {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+    
+    .search-box {
+      padding: 12px 20px;
+      border: 2px solid #ddd;
+      border-radius: 10px;
+      font-size: 1rem;
+      transition: border 0.3s;
+    }
+    
+    .search-box:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+    
+    .sort-select {
+      padding: 12px 20px;
+      border: 2px solid #ddd;
+      border-radius: 10px;
+      font-size: 1rem;
+      cursor: pointer;
+      background: white;
+    }
+    
+    .edit-mode {
+      background: #fff3e0 !important;
+      border: 2px solid #ff9800;
+    }
+    
+    .edit-input {
+      width: 100%;
+      padding: 8px;
+      margin: 5px 0;
+      border: 2px solid #ddd;
+      border-radius: 6px;
+      font-size: 0.9rem;
+    }
+    
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 15px;
+      margin-top: 20px;
+    }
+    
+    .stat-detail {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      border-left: 4px solid #667eea;
+    }
+    
+    .stat-detail h4 {
+      color: #667eea;
+      margin-bottom: 10px;
+    }
+    
+    .stat-bar {
+      background: #f0f0f0;
+      height: 30px;
+      border-radius: 15px;
+      overflow: hidden;
+      margin: 8px 0;
+      position: relative;
+    }
+    
+    .stat-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #667eea, #764ba2);
+      transition: width 0.5s;
+      display: flex;
+      align-items: center;
+      padding: 0 15px;
+      color: white;
+      font-weight: bold;
+      font-size: 0.85rem;
+    }
+    
     .rec-card {
       background: #fff3e0;
     }
@@ -255,6 +338,29 @@
       </div>
     </div>
     
+    <!-- Estadísticas detalladas -->
+    <div class="form-section">
+      <h2>📊 Estadísticas de tu Biblioteca</h2>
+      <div class="stats-grid">
+        <div class="stat-detail">
+          <h4>Distribución por Tipo</h4>
+          <div id="type-stats"></div>
+        </div>
+        <div class="stat-detail">
+          <h4>Progreso de Visualización</h4>
+          <div id="progress-stats"></div>
+        </div>
+        <div class="stat-detail">
+          <h4>Calificación Promedio</h4>
+          <div id="rating-stats"></div>
+        </div>
+        <div class="stat-detail">
+          <h4>Año de Lanzamiento</h4>
+          <div id="year-stats"></div>
+        </div>
+      </div>
+    </div>
+    
     <!-- Formulario para agregar juego -->
     <div class="form-section">
       <h2>➕ Agregar Nuevo Juego</h2>
@@ -289,6 +395,27 @@
     <!-- Lista de juegos -->
     <div class="section">
       <h2>📚 Biblioteca de Juegos</h2>
+      
+      <!-- Buscador y Ordenamiento -->
+      <div class="search-sort-container">
+        <input 
+          type="text" 
+          id="search-box" 
+          class="search-box" 
+          placeholder="🔍 Buscar por título..." 
+          oninput="searchGames()"
+        >
+        <select id="sort-select" class="sort-select" onchange="sortGames()">
+          <option value="recent">📅 Más recientes</option>
+          <option value="title">🔤 Por título (A-Z)</option>
+          <option value="rating-desc">⭐ Mayor calificación</option>
+          <option value="rating-asc">⭐ Menor calificación</option>
+          <option value="year-desc">📆 Más nuevos</option>
+          <option value="year-asc">📆 Más antiguos</option>
+        </select>
+      </div>
+      
+      <!-- Filtros -->
       <div class="filters">
         <button class="filter-btn active" onclick="filterGames('all')">Todos</button>
         <button class="filter-btn" onclick="filterGames('Juego')">Juegos</button>
@@ -297,6 +424,7 @@
         <button class="filter-btn" onclick="filterGames('visto')">Vistos</button>
         <button class="filter-btn" onclick="filterGames('no-visto')">Pendientes</button>
       </div>
+      
       <div id="games-loading" class="loading">Cargando juegos...</div>
       <div id="games-list" class="game-list" style="display: none;"></div>
       <div id="games-empty" class="empty-state" style="display: none;">
@@ -316,7 +444,10 @@
     const API_URL = 'http://localhost:8080/api/media';
     const PYTHON_URL = 'http://localhost:5000';
     let allGames = [];
+    let filteredGames = [];
     let currentFilter = 'all';
+    let currentSort = 'recent';
+    let editingGameId = null;
     
     // Cargar juegos del backend
     async function loadGames() {
@@ -327,7 +458,8 @@
         document.getElementById('total-games').textContent = allGames.length;
         document.getElementById('games-loading').style.display = 'none';
         
-        displayGames(allGames);
+        applyFiltersAndSort();
+        updateStatistics();
       } catch (error) {
         document.getElementById('games-loading').innerHTML = `
           <div class="error">❌ Error al conectar con el backend Spring Boot</div>
@@ -336,28 +468,243 @@
       }
     }
     
+    // Aplicar filtros y ordenamiento
+    function applyFiltersAndSort() {
+      let games = [...allGames];
+      
+      // Aplicar filtro
+      if (currentFilter === 'visto') {
+        games = games.filter(g => g.visto === true);
+      } else if (currentFilter === 'no-visto') {
+        games = games.filter(g => g.visto === false);
+      } else if (currentFilter !== 'all') {
+        games = games.filter(g => g.tipo === currentFilter);
+      }
+      
+      // Aplicar búsqueda
+      const searchTerm = document.getElementById('search-box').value.toLowerCase();
+      if (searchTerm) {
+        games = games.filter(g => 
+          g.titulo.toLowerCase().includes(searchTerm)
+        );
+      }
+      
+      // Aplicar ordenamiento
+      games = applySorting(games);
+      
+      filteredGames = games;
+      displayGames(games);
+    }
+    
+    // Aplicar ordenamiento
+    function applySorting(games) {
+      const sorted = [...games];
+      
+      switch (currentSort) {
+        case 'title':
+          sorted.sort((a, b) => a.titulo.localeCompare(b.titulo));
+          break;
+        case 'rating-desc':
+          sorted.sort((a, b) => b.calificacion - a.calificacion);
+          break;
+        case 'rating-asc':
+          sorted.sort((a, b) => a.calificacion - b.calificacion);
+          break;
+        case 'year-desc':
+          sorted.sort((a, b) => b.anio - a.anio);
+          break;
+        case 'year-asc':
+          sorted.sort((a, b) => a.anio - b.anio);
+          break;
+        case 'recent':
+        default:
+          sorted.sort((a, b) => b.id - a.id);
+          break;
+      }
+      
+      return sorted;
+    }
+    
+    // Búsqueda en tiempo real
+    function searchGames() {
+      applyFiltersAndSort();
+    }
+    
+    // Ordenamiento
+    function sortGames() {
+      currentSort = document.getElementById('sort-select').value;
+      applyFiltersAndSort();
+    }
+    
+    // Actualizar estadísticas
+    function updateStatistics() {
+      if (allGames.length === 0) return;
+      
+      // Distribución por tipo
+      const types = {};
+      allGames.forEach(g => {
+        types[g.tipo] = (types[g.tipo] || 0) + 1;
+      });
+      
+      const typeHTML = Object.entries(types).map(([type, count]) => {
+        const percentage = (count / allGames.length * 100).toFixed(1);
+        return `
+          <div class="stat-bar">
+            <div class="stat-bar-fill" style="width: ${percentage}%">
+              ${type}: ${count} (${percentage}%)
+            </div>
+          </div>
+        `;
+      }).join('');
+      
+      document.getElementById('type-stats').innerHTML = typeHTML;
+      
+      // Progreso de visualización
+      const viewed = allGames.filter(g => g.visto).length;
+      const pending = allGames.length - viewed;
+      const viewedPercentage = (viewed / allGames.length * 100).toFixed(1);
+      const pendingPercentage = (pending / allGames.length * 100).toFixed(1);
+      
+      document.getElementById('progress-stats').innerHTML = `
+        <div class="stat-bar">
+          <div class="stat-bar-fill" style="width: ${viewedPercentage}%; background: linear-gradient(90deg, #4caf50, #66bb6a)">
+            ✅ Vistos: ${viewed} (${viewedPercentage}%)
+          </div>
+        </div>
+        <div class="stat-bar">
+          <div class="stat-bar-fill" style="width: ${pendingPercentage}%; background: linear-gradient(90deg, #ff9800, #ffa726)">
+            ⏳ Pendientes: ${pending} (${pendingPercentage}%)
+          </div>
+        </div>
+      `;
+      
+      // Calificación promedio
+      const avgRating = (allGames.reduce((sum, g) => sum + g.calificacion, 0) / allGames.length).toFixed(2);
+      const highRated = allGames.filter(g => g.calificacion >= 8).length;
+      const midRated = allGames.filter(g => g.calificacion >= 6 && g.calificacion < 8).length;
+      const lowRated = allGames.filter(g => g.calificacion < 6).length;
+      
+      document.getElementById('rating-stats').innerHTML = `
+        <p style="font-size: 2rem; color: #667eea; font-weight: bold; margin-bottom: 10px;">⭐ ${avgRating}/10</p>
+        <div style="font-size: 0.9rem; color: #666;">
+          <p>Excelente (8-10): ${highRated}</p>
+          <p>Bueno (6-8): ${midRated}</p>
+          <p>Regular (<6): ${lowRated}</p>
+        </div>
+      `;
+      
+      // Estadísticas de años
+      const years = allGames.map(g => g.anio);
+      const oldestYear = Math.min(...years);
+      const newestYear = Math.max(...years);
+      const avgYear = Math.round(years.reduce((sum, y) => sum + y, 0) / years.length);
+      
+      document.getElementById('year-stats').innerHTML = `
+        <p style="color: #666; margin: 5px 0;">Más antiguo: <strong>${oldestYear}</strong></p>
+        <p style="color: #666; margin: 5px 0;">Más reciente: <strong>${newestYear}</strong></p>
+        <p style="color: #666; margin: 5px 0;">Promedio: <strong>${avgYear}</strong></p>
+      `;
+    }
+    
     // Mostrar juegos
     function displayGames(games) {
       if (games.length === 0) {
         document.getElementById('games-empty').style.display = 'block';
         document.getElementById('games-list').style.display = 'none';
       } else {
-        const gamesHTML = games.map(game => `
-          <div class="game-card">
-            <h3>${game.titulo}</h3>
-            <p><strong>Tipo:</strong> ${game.tipo} | <strong>Año:</strong> ${game.anio} | <strong>Calificación:</strong> ${game.calificacion}/10</p>
-            <p><strong>Estado:</strong> ${game.visto ? '✅ Visto' : '⏳ Pendiente'}</p>
-            <div class="game-actions">
-              ${!game.visto ? `<button class="btn-small btn-success" onclick="markAsViewed(${game.id})">✓ Marcar como Visto</button>` : ''}
-              <button class="btn-small btn-warning" onclick="getRecommendations(${game.id}, '${game.titulo}')">🎯 Recomendar Similar</button>
-              <button class="btn-small btn-danger" onclick="deleteGame(${game.id})">🗑️ Eliminar</button>
-            </div>
-          </div>
-        `).join('');
+        const gamesHTML = games.map(game => {
+          if (editingGameId === game.id) {
+            return `
+              <div class="game-card edit-mode" id="game-${game.id}">
+                <h3>✏️ Editando</h3>
+                <input type="text" class="edit-input" id="edit-titulo-${game.id}" value="${game.titulo}" placeholder="Título">
+                <select class="edit-input" id="edit-tipo-${game.id}">
+                  <option value="Juego" ${game.tipo === 'Juego' ? 'selected' : ''}>Juego</option>
+                  <option value="Película" ${game.tipo === 'Película' ? 'selected' : ''}>Película</option>
+                  <option value="Serie" ${game.tipo === 'Serie' ? 'selected' : ''}>Serie</option>
+                </select>
+                <input type="number" class="edit-input" id="edit-anio-${game.id}" value="${game.anio}" min="1900" max="2030" placeholder="Año">
+                <input type="number" class="edit-input" id="edit-calificacion-${game.id}" value="${game.calificacion}" min="0" max="10" step="0.1" placeholder="Calificación">
+                <div class="game-actions">
+                  <button class="btn-small btn-success" onclick="saveEdit(${game.id})">💾 Guardar</button>
+                  <button class="btn-small btn-danger" onclick="cancelEdit()">❌ Cancelar</button>
+                </div>
+              </div>
+            `;
+          } else {
+            return `
+              <div class="game-card" id="game-${game.id}">
+                <h3>${game.titulo}</h3>
+                <p><strong>Tipo:</strong> ${game.tipo} | <strong>Año:</strong> ${game.anio} | <strong>Calificación:</strong> ${game.calificacion}/10</p>
+                <p><strong>Estado:</strong> ${game.visto ? '✅ Visto' : '⏳ Pendiente'}</p>
+                <div class="game-actions">
+                  ${!game.visto ? `<button class="btn-small btn-success" onclick="markAsViewed(${game.id})">✓ Marcar como Visto</button>` : ''}
+                  <button class="btn-small btn-warning" onclick="startEdit(${game.id})">✏️ Editar</button>
+                  <button class="btn-small btn-warning" onclick="getRecommendations(${game.id}, '${game.titulo}')">🎯 Recomendar Similar</button>
+                  <button class="btn-small btn-danger" onclick="deleteGame(${game.id})">🗑️ Eliminar</button>
+                </div>
+              </div>
+            `;
+          }
+        }).join('');
         
         document.getElementById('games-list').innerHTML = gamesHTML;
         document.getElementById('games-list').style.display = 'grid';
         document.getElementById('games-empty').style.display = 'none';
+      }
+    }
+    
+    // Iniciar edición
+    function startEdit(id) {
+      editingGameId = id;
+      applyFiltersAndSort();
+    }
+    
+    // Cancelar edición
+    function cancelEdit() {
+      editingGameId = null;
+      applyFiltersAndSort();
+    }
+    
+    // Guardar edición
+    async function saveEdit(id) {
+      const titulo = document.getElementById(`edit-titulo-${id}`).value;
+      const tipo = document.getElementById(`edit-tipo-${id}`).value;
+      const anio = parseInt(document.getElementById(`edit-anio-${id}`).value);
+      const calificacion = parseFloat(document.getElementById(`edit-calificacion-${id}`).value);
+      
+      if (!titulo || !tipo || !anio || isNaN(calificacion)) {
+        alert('Por favor completa todos los campos correctamente');
+        return;
+      }
+      
+      const game = allGames.find(g => g.id === id);
+      const updatedGame = {
+        ...game,
+        titulo,
+        tipo,
+        anio,
+        calificacion
+      };
+      
+      try {
+        const response = await fetch(`${API_URL}/${id}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(updatedGame)
+        });
+        
+        if (response.ok) {
+          editingGameId = null;
+          loadGames();
+        } else {
+          alert('Error al actualizar el juego');
+        }
+      } catch (error) {
+        alert('Error al actualizar el juego');
+        console.error('Error:', error);
       }
     }
     
@@ -371,17 +718,7 @@
       });
       event.target.classList.add('active');
       
-      let filtered = allGames;
-      
-      if (filter === 'visto') {
-        filtered = allGames.filter(g => g.visto === true);
-      } else if (filter === 'no-visto') {
-        filtered = allGames.filter(g => g.visto === false);
-      } else if (filter !== 'all') {
-        filtered = allGames.filter(g => g.tipo === filter);
-      }
-      
-      displayGames(filtered);
+      applyFiltersAndSort();
     }
     
     // Marcar como visto

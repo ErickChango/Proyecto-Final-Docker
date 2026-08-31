@@ -640,7 +640,7 @@
                 <div class="game-actions">
                   ${!game.visto ? `<button class="btn-small btn-success" onclick="markAsViewed(${game.id})">✓ Marcar como Visto</button>` : ''}
                   <button class="btn-small btn-warning" onclick="startEdit(${game.id})">✏️ Editar</button>
-                  <button class="btn-small btn-warning" onclick="getRecommendations(${game.id}, '${game.titulo}')">🎯 Recomendar Similar</button>
+                  <button class="btn-small btn-warning" onclick="getRecommendations(${game.id}, '${game.titulo.replace(/'/g, "\\'")}')">🎯 Recomendar Similar</button>
                   <button class="btn-small btn-danger" onclick="deleteGame(${game.id})">🗑️ Eliminar</button>
                 </div>
               </div>

@@ -16,17 +16,14 @@
       background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
       min-height: 100vh;
       padding: 20px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
     }
     
     .container {
       background: white;
       border-radius: 20px;
       padding: 40px;
-      max-width: 1000px;
-      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
       box-shadow: 0 20px 60px rgba(0,0,0,0.3);
     }
     
@@ -56,136 +53,297 @@
       padding: 25px;
       border-radius: 15px;
       text-align: center;
-      transition: transform 0.3s;
-    }
-    
-    .stat-card:hover {
-      transform: translateY(-5px);
     }
     
     .stat-card h3 {
       color: #667eea;
-      font-size: 2.5rem;
-      margin-bottom: 10px;
+      font-size: 2rem;
+      margin-bottom: 5px;
     }
     
     .stat-card p {
       color: #666;
-      font-size: 1rem;
     }
     
-    .status-section {
-      background: #e8f5e9;
+    .section {
+      margin-bottom: 30px;
+    }
+    
+    .section h2 {
+      color: #667eea;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    
+    .game-list, .recommendations-list {
+      display: grid;
+      gap: 15px;
+    }
+    
+    .game-card, .rec-card {
+      background: #f8f9fa;
       padding: 20px;
+      border-radius: 10px;
+      transition: transform 0.2s;
+    }
+    
+    .game-card:hover, .rec-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+    
+    .game-card h3, .rec-card h3 {
+      color: #333;
+      margin-bottom: 10px;
+    }
+    
+    .game-card p, .rec-card p {
+      color: #666;
+      font-size: 0.95rem;
+    }
+    
+    .rec-card {
+      background: #fff3e0;
+    }
+    
+    .form-section {
+      background: #e3f2fd;
+      padding: 25px;
       border-radius: 15px;
       margin-bottom: 30px;
     }
     
-    .status-section h3 {
-      color: #4caf50;
+    .form-group {
       margin-bottom: 15px;
     }
     
-    .status-item {
-      margin: 10px 0;
-      color: #666;
-    }
-    
-    .status-item strong {
+    .form-group label {
+      display: block;
+      margin-bottom: 5px;
       color: #333;
+      font-weight: 500;
     }
     
-    .tech-stack {
-      margin-top: 30px;
-      padding: 20px;
-      background: #f8f9fa;
-      border-radius: 15px;
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 10px;
+      border: 2px solid #ddd;
+      border-radius: 8px;
+      font-size: 1rem;
     }
     
-    .tech-stack h3 {
+    .btn {
+      background: #667eea;
+      color: white;
+      padding: 12px 30px;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    
+    .btn:hover {
+      background: #5568d3;
+    }
+    
+    .loading {
+      text-align: center;
+      padding: 40px;
       color: #667eea;
-      margin-bottom: 15px;
-      text-align: center;
     }
     
-    .tech-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 15px;
-      text-align: center;
-    }
-    
-    .tech-item {
+    .error {
+      background: #ffebee;
+      color: #c62828;
       padding: 15px;
-      background: white;
       border-radius: 10px;
-      font-weight: bold;
-      color: #667eea;
+      margin: 20px 0;
     }
     
-    .footer {
-      margin-top: 30px;
+    .empty-state {
       text-align: center;
+      padding: 40px;
       color: #999;
-      font-size: 0.9rem;
     }
   </style>
 </head>
 <body>
   <div class="container">
     <h1>🎮 Game Library Manager</h1>
-    <p class="subtitle">Sistema de Gestión de Medios con Microservicios Dockerizados</p>
+    <p class="subtitle">Sistema de Gestión de Medios con Microservicios</p>
     
     <div class="stats">
       <div class="stat-card">
-        <h3>4</h3>
-        <p>Microservicios</p>
+        <h3 id="total-games">0</h3>
+        <p>Juegos Registrados</p>
       </div>
       <div class="stat-card">
-        <h3>100%</h3>
-        <p>Dockerizado</p>
+        <h3 id="total-recommendations">0</h3>
+        <p>Recomendaciones</p>
       </div>
       <div class="stat-card">
-        <h3>CI/CD</h3>
-        <p>Automatizado</p>
+        <h3 id="db-games">0</h3>
+        <p>BD Python</p>
       </div>
     </div>
     
-    <div class="status-section">
-      <h3>✅ Estado de Servicios</h3>
-      <div class="status-item">
-        <strong>Backend Spring Boot:</strong> ✅ Activo en puerto 8080
-      </div>
-      <div class="status-item">
-        <strong>Python Flask:</strong> ✅ Activo en puerto 5000
-      </div>
-      <div class="status-item">
-        <strong>PostgreSQL:</strong> ✅ Activo en puerto 5432
-      </div>
-      <div class="status-item">
-        <strong>Frontend Web:</strong> ✅ Activo en puerto 4200
+    <!-- Formulario para agregar juego -->
+    <div class="form-section">
+      <h2>➕ Agregar Nuevo Juego</h2>
+      <form id="add-game-form">
+        <div class="form-group">
+          <label>Título:</label>
+          <input type="text" id="titulo" required>
+        </div>
+        <div class="form-group">
+          <label>Tipo:</label>
+          <select id="tipo" required>
+            <option value="">Selecciona...</option>
+            <option value="Juego">Juego</option>
+            <option value="Película">Película</option>
+            <option value="Serie">Serie</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Año:</label>
+          <input type="number" id="anio" min="1900" max="2030" required>
+        </div>
+        <div class="form-group">
+          <label>Calificación (0-10):</label>
+          <input type="number" id="calificacion" min="0" max="10" step="0.1" required>
+        </div>
+        <button type="submit" class="btn">Agregar Juego</button>
+      </form>
+    </div>
+    
+    <div id="error-message" class="error" style="display: none;"></div>
+    
+    <!-- Lista de juegos -->
+    <div class="section">
+      <h2>📚 Biblioteca de Juegos</h2>
+      <div id="games-loading" class="loading">Cargando juegos...</div>
+      <div id="games-list" class="game-list" style="display: none;"></div>
+      <div id="games-empty" class="empty-state" style="display: none;">
+        No hay juegos registrados. ¡Agrega el primero!
       </div>
     </div>
     
-    <div class="tech-stack">
-      <h3>🛠️ Stack Tecnológico</h3>
-      <div class="tech-grid">
-        <div class="tech-item">Angular 17</div>
-        <div class="tech-item">Spring Boot 3.2</div>
-        <div class="tech-item">Python Flask</div>
-        <div class="tech-item">PostgreSQL 16</div>
-        <div class="tech-item">Docker</div>
-        <div class="tech-item">Docker Compose</div>
-        <div class="tech-item">GitHub Actions</div>
-        <div class="tech-item">Docker Hub</div>
-      </div>
-    </div>
-    
-    <div class="footer">
-      <p><strong>Proyecto Final - Contenedores y Docker</strong></p>
-      <p>Instituto Tecnológico Superior Quito Metropolitano</p>
-      <p>Ing. Pablo Navarrete MSc. | 2026</p>
+    <!-- Recomendaciones de Python -->
+    <div class="section">
+      <h2>🎯 Recomendaciones de Python</h2>
+      <div id="recommendations-loading" class="loading">Cargando recomendaciones...</div>
+      <div id="recommendations-list" class="recommendations-list" style="display: none;"></div>
     </div>
   </div>
+  
+  <script>
+    const API_URL = 'http://localhost:8080/api/media';
+    const PYTHON_URL = 'http://localhost:5000';
+    
+    // Cargar juegos del backend
+    async function loadGames() {
+      try {
+        const response = await fetch(API_URL);
+        const games = await response.json();
+        
+        document.getElementById('total-games').textContent = games.length;
+        document.getElementById('games-loading').style.display = 'none';
+        
+        if (games.length === 0) {
+          document.getElementById('games-empty').style.display = 'block';
+        } else {
+          const gamesHTML = games.map(game => `
+            <div class="game-card">
+              <h3>${game.titulo}</h3>
+              <p><strong>Tipo:</strong> ${game.tipo} | <strong>Año:</strong> ${game.anio} | <strong>Calificación:</strong> ${game.calificacion}/10</p>
+              <p><strong>Visto:</strong> ${game.visto ? 'Sí' : 'No'}</p>
+            </div>
+          `).join('');
+          
+          document.getElementById('games-list').innerHTML = gamesHTML;
+          document.getElementById('games-list').style.display = 'grid';
+        }
+      } catch (error) {
+        document.getElementById('games-loading').innerHTML = `
+          <div class="error">❌ Error al conectar con el backend Spring Boot</div>
+        `;
+        console.error('Error:', error);
+      }
+    }
+    
+    // Cargar recomendaciones de Python
+    async function loadRecommendations() {
+      try {
+        const response = await fetch(`${PYTHON_URL}/recommendations?count=5`);
+        const recommendations = await response.json();
+        
+        document.getElementById('total-recommendations').textContent = recommendations.length;
+        document.getElementById('recommendations-loading').style.display = 'none';
+        
+        const recsHTML = recommendations.map(rec => `
+          <div class="rec-card">
+            <h3>${rec.title}</h3>
+            <p><strong>Género:</strong> ${rec.genre} | <strong>Rating:</strong> ${rec.rating}/10 | <strong>Año:</strong> ${rec.year}</p>
+            <p><strong>Plataforma:</strong> ${rec.platform}</p>
+          </div>
+        `).join('');
+        
+        document.getElementById('recommendations-list').innerHTML = recsHTML;
+        document.getElementById('recommendations-list').style.display = 'grid';
+        
+        // Cargar stats de Python
+        const statsResponse = await fetch(`${PYTHON_URL}/stats`);
+        const stats = await statsResponse.json();
+        document.getElementById('db-games').textContent = stats.total_games;
+      } catch (error) {
+        document.getElementById('recommendations-loading').innerHTML = `
+          <div class="error">❌ Error al conectar con el servicio Python</div>
+        `;
+        console.error('Error:', error);
+      }
+    }
+    
+    // Agregar nuevo juego
+    document.getElementById('add-game-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const newGame = {
+        titulo: document.getElementById('titulo').value,
+        tipo: document.getElementById('tipo').value,
+        anio: parseInt(document.getElementById('anio').value),
+        calificacion: parseFloat(document.getElementById('calificacion').value),
+        visto: false
+      };
+      
+      try {
+        const response = await fetch(API_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(newGame)
+        });
+        
+        if (response.ok) {
+          document.getElementById('add-game-form').reset();
+          document.getElementById('error-message').style.display = 'none';
+          loadGames(); // Recargar la lista
+        } else {
+          throw new Error('Error al crear el juego');
+        }
+      } catch (error) {
+        document.getElementById('error-message').textContent = '❌ Error al agregar el juego';
+        document.getElementById('error-message').style.display = 'block';
+        console.error('Error:', error);
+      }
+    });
+    
+    // Cargar datos al iniciar
+    loadGames();
+    loadRecommendations();
+  </script>
 </body>
 </html>

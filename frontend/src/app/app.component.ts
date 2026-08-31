@@ -107,12 +107,12 @@ export class AppComponent implements OnInit {
     
     // Cargar juegos del backend
     this.gameService.getAllGames().subscribe({
-      next: (data) => {
+      next: (data: Game[]) => {
         this.games = data;
         this.backendStatus = '✅ Conectado';
         console.log('Juegos cargados:', data);
       },
-      error: (err) => {
+      error: (err: any) => {
         this.backendStatus = '❌ Error de conexión';
         console.error('Error al cargar juegos:', err);
         this.error = 'No se pudo conectar al backend Spring Boot';
@@ -121,12 +121,12 @@ export class AppComponent implements OnInit {
 
     // Cargar recomendaciones de Python
     this.recommendationService.getRecommendations(5).subscribe({
-      next: (data) => {
+      next: (data: any) => {
         this.recommendations = data;
         this.pythonStatus = '✅ Conectado';
         console.log('Recomendaciones cargadas:', data);
       },
-      error: (err) => {
+      error: (err: any) => {
         this.pythonStatus = '❌ Error de conexión';
         console.error('Error al cargar recomendaciones:', err);
       }
@@ -134,12 +134,12 @@ export class AppComponent implements OnInit {
 
     // Cargar estadísticas de Python
     this.recommendationService.getStats().subscribe({
-      next: (data) => {
+      next: (data: any) => {
         this.stats = data;
         console.log('Estadísticas cargadas:', data);
         this.loading = false;
       },
-      error: (err) => {
+      error: (err: any) => {
         console.error('Error al cargar estadísticas:', err);
         this.loading = false;
       }

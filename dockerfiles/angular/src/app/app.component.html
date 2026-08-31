@@ -1,0 +1,192 @@
+<div class="app-container">
+  <!-- Header -->
+  <header class="header">
+    <div class="header-content">
+      <h1>🎮 Game Library Manager</h1>
+      <p class="subtitle">Gestiona tu colección de videojuegos</p>
+    </div>
+  </header>
+
+  <!-- Stats Cards -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon">📚</div>
+      <div class="stat-value">{{ games.length }}</div>
+      <div class="stat-label">Total de Juegos</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">✅</div>
+      <div class="stat-value">{{ playedCount }}</div>
+      <div class="stat-label">Jugados</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">⏳</div>
+      <div class="stat-value">{{ notPlayedCount }}</div>
+      <div class="stat-label">Pendientes</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">⭐</div>
+      <div class="stat-value">{{ averageRating }}/10</div>
+      <div class="stat-label">Calificación Promedio</div>
+    </div>
+  </div>
+
+  <!-- Error Message -->
+  <div *ngIf="error" class="error-message">
+    ⚠️ {{ error }}
+  </div>
+
+  <!-- Loading Spinner -->
+  <div *ngIf="loading" class="loading">
+    <div class="spinner"></div>
+    <p>Cargando...</p>
+  </div>
+
+  <!-- Main Content -->
+  <div class="content-grid">
+    <!-- Left Panel: Add/Edit Form -->
+    <div class="panel form-panel">
+      <h2>{{ isEditing ? '✏️ Editar Juego' : '➕ Agregar Nuevo Juego' }}</h2>
+      
+      <form (ngSubmit)="isEditing ? updateGame() : createGame()">
+        <div class="form-group">
+          <label>Título del Juego</label>
+          <input 
+            type="text" 
+            [(ngModel)]="isEditing ? selectedGame!.titulo : newGame.titulo"
+            name="titulo"
+            placeholder="Ej: The Legend of Zelda"
+            required>
+        </div>
+
+        <div class="form-group">
+          <label>Género</label>
+          <select 
+            [(ngModel)]="isEditing ? selectedGame!.tipo : newGame.tipo"
+            name="tipo">
+            <option *ngFor="let type of gameTypes" [value]="type">
+              {{ getGameIcon(type) }} {{ type }}
+            </option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Año</label>
+            <input 
+              type="number" 
+              [(ngModel)]="isEditing ? selectedGame!.anio : newGame.anio"
+              name="anio"
+              min="1970"
+              max="2026">
+          </div>
+
+          <div class="form-group">
+            <label>Calificación (0-10)</label>
+            <input 
+              type="number" 
+              [(ngModel)]="isEditing ? selectedGame!.calificacion : newGame.calificacion"
+              name="calificacion"
+              min="0"
+              max="10"
+              step="0.5">
+          </div>
+        </div>
+
+        <div class="form-group checkbox-group">
+          <label>
+            <input 
+              type="checkbox" 
+              [(ngModel)]="isEditing ? selectedGame!.visto : newGame.visto"
+              name="visto">
+            <span>Ya he jugado este juego</span>
+          </label>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" [disabled]="loading">
+            {{ isEditing ? '💾 Guardar Cambios' : '➕ Agregar Juego' }}
+          </button>
+          <button 
+            *ngIf="isEditing" 
+            type="button" 
+            class="btn btn-secondary" 
+            (click)="cancelEdit()"
+            [disabled]="loading">
+            ❌ Cancelar
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Right Panel: Games List -->
+    <div class="panel list-panel">
+      <div class="list-header">
+        <h2>🎯 Biblioteca de Juegos</h2>
+        
+        <!-- Filters -->
+        <div class="filters">
+          <select [(ngModel)]="filterType" (change)="onFilterChange()" class="filter-select">
+            <option value="all">Todos los géneros</option>
+            <option *ngFor="let type of gameTypes" [value]="type">{{ type }}</option>
+          </select>
+
+          <select [(ngModel)]="filterPlayed" (change)="onFilterChange()" class="filter-select">
+            <option value="all">Todos los estados</option>
+            <option value="played">Jugados</option>
+            <option value="not-played">Pendientes</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Games Grid -->
+      <div class="games-grid" *ngIf="filteredGames.length > 0">
+        <div *ngFor="let game of filteredGames" class="game-card">
+          <div class="game-header">
+            <div class="game-icon">{{ getGameIcon(game.tipo) }}</div>
+            <div class="game-status" [class.played]="game.visto">
+              {{ game.visto ? '✅' : '⏳' }}
+            </div>
+          </div>
+
+          <h3 class="game-title">{{ game.titulo }}</h3>
+          
+          <div class="game-meta">
+            <span class="game-type">{{ game.tipo }}</span>
+            <span class="game-year">{{ game.anio }}</span>
+          </div>
+
+          <div class="game-rating">
+            <span class="stars">{{ getStars(game.calificacion) }}</span>
+            <span class="rating-value">{{ game.calificacion }}/10</span>
+          </div>
+
+          <div class="game-actions">
+            <button class="btn-icon" (click)="togglePlayed(game)" title="Cambiar estado">
+              {{ game.visto ? '↩️' : '✓' }}
+            </button>
+            <button class="btn-icon" (click)="editGame(game)" title="Editar">
+              ✏️
+            </button>
+            <button class="btn-icon delete" (click)="deleteGame(game.id)" title="Eliminar">
+              🗑️
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Empty State -->
+      <div *ngIf="filteredGames.length === 0 && !loading" class="empty-state">
+        <div class="empty-icon">🎮</div>
+        <h3>No hay juegos aquí</h3>
+        <p>{{ games.length === 0 ? 'Agrega tu primer juego a la biblioteca' : 'No hay juegos que coincidan con los filtros' }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <p>🐳 <strong>Dockerized Application</strong> | Angular + Spring Boot + PostgreSQL</p>
+    <p class="tech-stack">Stack: Node.js + Nginx + Java + Maven + PostgreSQL 15</p>
+  </footer>
+</div>

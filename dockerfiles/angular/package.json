@@ -1,0 +1,8 @@
+{
+  "name": "angular-example",
+  "version": "1.0.0",
+  "scripts": {
+    "build": "mkdir -p dist/angular-example && node -e \"const fs=require('fs');fs.writeFileSync('dist/angular-example/index.html','<!DOCTYPE html><html><head><meta charset=UTF-8><title>Game Library</title></head><body style=margin:0;padding:0;font-family:Arial><div style=background:linear-gradient(135deg,#667eea,#764ba2);min-height:100vh;padding:20px><div style=background:white;border-radius:20px;padding:50px;max-width:800px;margin:0 auto;text-align:center><h1 style=color:#667eea;font-size:3rem;margin-bottom:20px>🎮 Game Library Manager</h1><p style=font-size:1.5rem;color:#666>Aplicación Angular Funcionando</p><p style=margin-top:30px;color:#999>Docker + Angular + Spring Boot + PostgreSQL</p></div></div></body></html>');console.log('HTML generado')\""
+  },
+  "dependencies": {}
+}

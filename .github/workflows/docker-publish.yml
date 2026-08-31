@@ -40,8 +40,6 @@ jobs:
           tags: |
             ${{ secrets.DOCKER_USERNAME }}/media-backend:latest
             ${{ secrets.DOCKER_USERNAME }}/media-backend:${{ steps.meta.outputs.sha_short }}
-          cache-from: type=registry,ref=${{ secrets.DOCKER_USERNAME }}/media-backend:buildcache
-          cache-to: type=registry,ref=${{ secrets.DOCKER_USERNAME }}/media-backend:buildcache,mode=max
 
       - name: Build and push Frontend
         uses: docker/build-push-action@v5
@@ -51,8 +49,6 @@ jobs:
           tags: |
             ${{ secrets.DOCKER_USERNAME }}/media-frontend:latest
             ${{ secrets.DOCKER_USERNAME }}/media-frontend:${{ steps.meta.outputs.sha_short }}
-          cache-from: type=registry,ref=${{ secrets.DOCKER_USERNAME }}/media-frontend:buildcache
-          cache-to: type=registry,ref=${{ secrets.DOCKER_USERNAME }}/media-frontend:buildcache,mode=max
 
       - name: Build and push Python Service
         uses: docker/build-push-action@v5
@@ -62,8 +58,6 @@ jobs:
           tags: |
             ${{ secrets.DOCKER_USERNAME }}/media-python:latest
             ${{ secrets.DOCKER_USERNAME }}/media-python:${{ steps.meta.outputs.sha_short }}
-          cache-from: type=registry,ref=${{ secrets.DOCKER_USERNAME }}/media-python:buildcache
-          cache-to: type=registry,ref=${{ secrets.DOCKER_USERNAME }}/media-python:buildcache,mode=max
 
       - name: Summary
         run: |
